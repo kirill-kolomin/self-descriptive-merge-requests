@@ -7,11 +7,11 @@ An annotation is a claim about code. Every push can falsify it: the described li
 ## The loop
 
 1. `git fetch origin`, then recompute the diff range: `git merge-base HEAD origin/<target>`. The base **moves** when the target branch advances or the branch was rebased - reusing the old base makes the whole inventory wrong.
-2. Rebuild the inventory: `python3 scripts/diff_inventory.py <base>..HEAD --json > /tmp/sdmr-inventory.json`.
-3. Fetch comments including replies into `/tmp/sdmr-comments.json` (commands in the platform reference for your host). The classifier matches the skill's comments by marker.
-4. Classify: `python3 scripts/sync_state.py --inventory /tmp/sdmr-inventory.json --comments /tmp/sdmr-comments.json`. Read both sections of its report: the per-annotation classes *and* `file coverage`, which is where files added by this push show up as `MISSING`.
+2. Rebuild the inventory with `python3 "$SKILL/scripts/diff_inventory.py" <base>..HEAD --json > /tmp/sdmr-inventory.json`.
+3. Fetch all pages of general and diff comments including replies using the platform reference. If a listing fails or is incomplete, report the gap and retry the read before creating or retiring any summary.
+4. Run `python3 "$SKILL/scripts/sync_state.py" --inventory /tmp/sdmr-inventory.json --comments /tmp/sdmr-comments.json`. On GitHub append `--comments /tmp/sdmr-overview.json` to include Conversation comments. Read the actions, defects and file coverage.
 5. Act on each class (below). Read the actual new code before rewriting any body - the classifier tells you *that* something changed, never *what it now means*.
-6. Refresh the overview and check that its anchor still shows in Changes. Check the file and inline annotations for current diff placement too.
+6. Refresh the single summary in Overview as described below. Check file and inline annotations for current diff placement.
 7. Recheck diff-line links in every annotation, even those classified `ok`. Update links when the target line moves or the reviewed revision changes, and replace legacy comment links, repository file links or unresolved tokens with verified diff-line links. If the target is no longer in the diff, name the file and symbol without a link. Refresh screenshots when the depicted UI changes.
 8. Report how many annotations were kept, updated, removed or added, and any gaps in Changes visibility or screenshots.
 
@@ -35,9 +35,16 @@ And separately, from the `file coverage` section of the report:
 
 A file that leaves the diff entirely (reverted in a later commit) shows up as an `orphaned` file comment - delete it.
 
-## Migrate Overview-only annotations
+## Keep one summary in Overview
 
-If a legacy summary or other annotation is not anchored to the diff, post the refreshed body at the proper diff anchor after approval. Verify the replacement before retiring the old comment. Delete the old comment only if you can verify it has no replies; otherwise keep the thread and replace your original body with a short note pointing to the location in Changes by diff-line link. Remove the skill marker from that retired body so the next sync does not treat it as an active annotation.
+Rebuild the summary from the entire current MR on every sync, including after a rebase. Keep the `<!-- sdmr:v1 kind=overview -->` marker on the last line. Verify authorship before editing any marked comment.
+
+1. Keep the oldest top-level summary in Overview (Conversation on GitHub). Edit it by ID when the summary changes. Preserve its ID even if every file in the diff changed. Skip the write when the body is identical.
+2. If there is no top-level summary, recheck just before posting and create one only if still missing. A summary attached to a file or line does not count. After an uncertain write, re-fetch before retrying to avoid duplicate posts.
+3. Verify the retained summary before retiring duplicates and legacy diff summaries. Delete an extra only if it has no replies. If it has replies or you cannot tell, replace only the skill's comment body with a brief notice that the summary is in Overview. Remove the marker from that notice. Leave human comments untouched.
+4. Re-fetch both kinds of comments and verify that exactly one marked summary remains, at MR level. Report any remaining duplicates or placement problems.
+
+Move misplaced file and inline annotations to the appropriate diff position, preserving replies as above. Their cross-references still point to exact lines in Changes.
 
 ## Edit, don't churn
 

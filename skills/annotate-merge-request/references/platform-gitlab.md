@@ -27,15 +27,18 @@ glab api projects/:id/merge_requests/:iid | jq '.diff_refs'
 
 `diff_refs` is the authoritative source for `position[*_sha]`. Local `HEAD` can differ from the MR head (unpushed commits), and a mismatched `head_sha` makes the position invalid - the API rejects it with `400 Note {:line_code=>["must be a valid line code"]}`.
 
-## Summary in Changes
+## One summary in Overview
 
-Post `overview.md` with the positioned file-level Discussions API command below, using the first changed file in the reading order and retaining the `kind=overview` marker. Use the same changed-line fallback if needed. Do not use the Notes API to post new annotations: it cannot attach them to Changes.
-
-To retire a legacy Overview-only note during migration:
+Find the top-level note with `kind=overview` and no diff position. Update it by note ID when its content changes.
 
 ```bash
 glab api projects/:id/merge_requests/:iid/notes/<note_id> -X PUT --field body="$(cat overview.md)"
-glab api projects/:id/merge_requests/:iid/notes/<note_id> -X DELETE
+```
+
+Only when no top-level summary exists, create one via the Notes API without a position.
+
+```bash
+glab api projects/:id/merge_requests/:iid/notes -X POST --field body="$(cat overview.md)"
 ```
 
 ## Inline comment (diff level)
@@ -89,7 +92,7 @@ Multi-line annotations use `position[line_range][start]` / `[end]`. Prefer a sin
 
 ## Resolvable threads: leave them open
 
-**This is the one GitLab-specific trap.** Every diff comment is a thread, and threads are resolvable; there is no API flag to create a non-resolvable diff note. So each annotation is, mechanically, an open thread.
+File and inline comments create resolvable diff threads. The MR summary is a separate top-level note.
 
 **Leave them open anyway.** A resolved thread renders collapsed - the reviewer would have to click open every annotation before reading it, which costs more attention than the annotation saves. Open threads are visible at a glance, and the reviewer resolving one is a natural "I've read this".
 
@@ -119,7 +122,7 @@ glab api "projects/:id/merge_requests/:iid/discussions?per_page=100" --paginate 
   | jq -s 'add // []' > /tmp/sdmr-comments.json
 ```
 
-The listing includes legacy unpositioned notes as well as diff comments. Keep unmarked replies in the fetched JSON so sync can detect them. Match annotations by the `<!-- sdmr:v1` marker, not by author.
+The listing includes the unpositioned Overview note and diff comments. Keep unmarked replies so sync can detect them. Verify ownership of marked comments before editing.
 
 Edit a note inside a thread:
 

@@ -4,7 +4,7 @@ Verified against the GitHub REST API docs (Pulls / Comments, Issues / Comments) 
 
 Use `gh` (`gh auth status` to confirm). `gh api` handles auth, pagination (`--paginate`), and `{owner}/{repo}` substitution.
 
-GitHub says "pull request" where this skill says "merge request" - same thing. Post all annotations via the Pulls API so they appear in Files changed.
+Use a single issue comment for the PR summary in Conversation. Use review comments for file and inline annotations in Files changed.
 
 ## Find the PR and the diff range
 
@@ -15,18 +15,19 @@ git fetch origin && git merge-base HEAD origin/main
 
 `headRefOid` is the PR's current head SHA - use it as `commit_id` when posting inline comments, not local `HEAD` (which may include unpushed commits).
 
-## Summary in Files changed
+## One summary in Conversation
 
-Post `overview.md` with the file-level command below, using the first changed file in the reading order and retaining the `kind=overview` marker. Use the same changed-line fallback if needed. Do not use `gh pr comment` or the Issues API for new annotations.
-
-To retire a legacy Conversation-only comment during migration:
+Look up `kind=overview` in the issue comments below. If a summary exists, update it by ID when its content changes.
 
 ```bash
 gh api repos/{owner}/{repo}/issues/comments/<comment_id> -X PATCH -F body=@overview.md
-gh api repos/{owner}/{repo}/issues/comments/<comment_id> -X DELETE
 ```
 
-Note the path: issue comments are addressed as `issues/comments/<id>` (no PR number) for update/delete.
+Only when the PR has no summary in Conversation, create one without a diff anchor.
+
+```bash
+gh api repos/{owner}/{repo}/issues/<number>/comments -X POST -F body=@overview.md
+```
 
 ## File-level comment (mandatory coverage)
 
@@ -114,13 +115,12 @@ gh api repos/{owner}/{repo}/pulls/<number>/comments --paginate \
   | jq -s 'add // []' \
   > /tmp/sdmr-comments.json
 
-# Also check for legacy Conversation-only annotations.
 gh api repos/{owner}/{repo}/issues/<number>/comments --paginate \
   | jq -s 'add // []' \
   > /tmp/sdmr-overview.json
 ```
 
-Keep unmarked replies in the fetched JSON so sync can detect them. Match annotations by the `<!-- sdmr:v1` marker, not by author.
+Pass both files to `sync_state.py` using `--comments /tmp/sdmr-comments.json --comments /tmp/sdmr-overview.json`. Keep unmarked replies so sync can detect them. Verify ownership of marked comments before editing.
 
 ## Diff-line links
 

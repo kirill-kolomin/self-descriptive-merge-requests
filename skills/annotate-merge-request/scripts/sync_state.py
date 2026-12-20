@@ -73,7 +73,7 @@ def _url_of(node: dict) -> str | None:
 def _anchor_of(node: dict) -> tuple[str | None, int | None]:
     """Platform-reported anchor: (path, new-side line), either may be None."""
     position = node.get("position")
-    inline = node.get("inline")
+    inline = node.get("inline") or node.get("anchor")
     path = node.get("path")
     line = node.get("line")
     if isinstance(position, dict):  # GitLab
@@ -108,6 +108,8 @@ def walk_comments(node, parent_discussion=None, found=None):
         body = _body_of(node)
         if body is not None and node.get("id") is not None:
             path, line = _anchor_of(node)
+            parent = node.get("parent")
+            parent_id = parent.get("id") if isinstance(parent, dict) else None
             found.append(
                 {
                     "id": node.get("id"),
@@ -117,7 +119,7 @@ def walk_comments(node, parent_discussion=None, found=None):
                     "path": path,
                     "line": line,
                     "original_line": node.get("original_line"),
-                    "in_reply_to_id": node.get("in_reply_to_id"),
+                    "in_reply_to_id": node.get("in_reply_to_id") or parent_id,
                     "author": _author_of(node),
                     "resolved": node.get("resolved"),
                 }
@@ -127,7 +129,7 @@ def walk_comments(node, parent_discussion=None, found=None):
             node.get("id") if isinstance(node.get("notes"), list) else None
         ) or node.get("discussion_id") or parent_discussion
         for key, value in node.items():
-            if key in ("body", "content"):
+            if key in ("body", "content", "parent"):
                 continue
             walk_comments(value, discussion_id, found)
     elif isinstance(node, list):
@@ -137,7 +139,10 @@ def walk_comments(node, parent_discussion=None, found=None):
 
 
 def parse_marker(body: str) -> dict | None:
-    m = MARKER_RE.search(body)
+    last_line = body.rstrip().rpartition("\n")[2]
+    if last_line.lstrip().startswith(">"):
+        return None
+    m = MARKER_RE.search(last_line)
     if not m:
         return None
     return dict(ATTR_RE.findall(m.group("attrs")))
@@ -219,11 +224,7 @@ def classify(comment: dict, marker: dict, by_fingerprint, by_path, files) -> dic
         result["class"] = "overview"
         result["anchor_path"] = comment.get("path")
         result["anchor_line"] = comment.get("line")
-        result["action"] = (
-            "refresh the summary and verify its current diff anchor"
-            if result["anchor_path"]
-            else "verify placement and migrate to Changes if unanchored"
-        )
+        result["action"] = "refresh the MR-level summary in place if its content changed"
         return result
 
     if kind == "file":
@@ -356,8 +357,37 @@ def find_uncovered(by_path, annotations, include_trivial=False):
     return out
 
 
-def find_defects(marked, annotations):
+def check_overviews(annotations):
+    overviews = [item for item in annotations if item["kind"] == "overview"]
+    top_level = [item for item in overviews if not item["anchor_path"] and item["anchor_line"] is None]
+    if all(str(item["comment_id"]).isdecimal() for item in top_level):
+        top_level.sort(key=lambda item: int(item["comment_id"]))
+    primary = top_level[0] if top_level else None
     defects = []
+    if primary is None:
+        defects.append(
+            {
+                "comment_id": None,
+                "defect": "missing MR-level overview",
+                "detail": "verify the full comment listing and create one top-level summary in Overview",
+            }
+        )
+    for item in overviews:
+        if item is primary:
+            continue
+        item["action"] = "retire after verifying the MR-level summary, preserving reviewer replies"
+        defects.append(
+            {
+                "comment_id": item["comment_id"],
+                "defect": "multiple overview comments" if item in top_level else "overview attached to diff",
+                "detail": item["action"],
+            }
+        )
+    return defects
+
+
+def find_defects(marked, annotations):
+    defects = check_overviews(annotations)
     slugs: dict[str, list] = {}
     for comment, marker in marked:
         for token in REF_TOKEN_RE.findall(comment["body"]):
@@ -381,16 +411,6 @@ def find_defects(marked, annotations):
                     "detail": f"slug '{slug}' is used by comments {ids} - annotation identity is ambiguous",
                 }
             )
-    overviews = [a for a in annotations if a["kind"] == "overview"]
-    if len(overviews) > 1:
-        defects.append(
-            {
-                "comment_id": overviews[0]["comment_id"],
-                "defect": "multiple overview comments",
-                "detail": f"{len(overviews)} overview comments found - keep one in the current diff "
-                "and retire the rest without deleting reviewer replies",
-            }
-        )
     return defects
 
 
@@ -435,7 +455,8 @@ def render_text(report: dict) -> str:
         out.append("")
         out.append("== defects ==")
         for d in report["defects"]:
-            out.append(f"  #{d['comment_id']}: {d['defect']} - {d['detail']}")
+            target = f"#{d['comment_id']}" if d["comment_id"] is not None else "MR"
+            out.append(f"  {target}: {d['defect']} - {d['detail']}")
 
     s = report["summary"]
     inline_live = sum(
@@ -471,14 +492,21 @@ def main(argv=None) -> int:
             all_comments.extend(walk_comments(json.load(fh)))
 
     reply_targets = {c["in_reply_to_id"] for c in all_comments if c.get("in_reply_to_id")}
-    discussion_sizes: dict = {}
-    for c in all_comments:
-        if c.get("discussion_id"):
-            discussion_sizes[c["discussion_id"]] = discussion_sizes.get(c["discussion_id"], 0) + 1
-    for c in all_comments:
-        c["has_replies"] = c["id"] in reply_targets or discussion_sizes.get(c.get("discussion_id"), 0) > 1
-
-    marked = [(c, m) for c in all_comments if (m := parse_marker(c["body"])) is not None]
+    discussion_roots = {}
+    marked = []
+    for comment in all_comments:
+        discussion = comment.get("discussion_id")
+        if discussion:
+            root = discussion_roots.setdefault(discussion, comment)
+            if root is not comment:
+                root["has_replies"] = True
+                continue
+        if comment.get("in_reply_to_id"):
+            continue
+        comment["has_replies"] = comment["id"] in reply_targets
+        marker = parse_marker(comment["body"])
+        if marker is not None:
+            marked.append((comment, marker))
 
     by_fingerprint, by_path, files = build_index(inventory)
     annotations = [classify(c, m, by_fingerprint, by_path, files) for c, m in marked]

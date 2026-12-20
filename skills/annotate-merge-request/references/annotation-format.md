@@ -12,7 +12,7 @@ Rules that apply to all three:
 
 ## Overview comment
 
-Posted as a separate diff comment on the first changed file in the reading order. This is the reviewer's entry point in Changes, not an Overview-only post.
+Keep one top-level comment in Overview (Conversation on GitHub). Update the same comment by ID as the MR changes. The summary can link into the diff but has no file or line anchor of its own.
 
 ```markdown
 ## What this MR does
