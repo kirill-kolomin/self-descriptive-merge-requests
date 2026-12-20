@@ -7,19 +7,19 @@ An annotation is a claim about code. Every push can falsify it: the described li
 ## The loop
 
 1. `git fetch origin`, then recompute the diff range: `git merge-base HEAD origin/<target>`. The base **moves** when the target branch advances or the branch was rebased - reusing the old base makes the whole inventory wrong.
-2. Rebuild the inventory: `python3 scripts/diff_inventory.py <base>..HEAD --json > /tmp/sdmr-inventory.json`.
-3. Fetch this skill's own comments by marker into `/tmp/sdmr-comments.json` (commands in the platform reference for your host).
-4. Classify: `python3 scripts/sync_state.py --inventory /tmp/sdmr-inventory.json --comments /tmp/sdmr-comments.json`. Read both sections of its report: the per-annotation classes *and* `file coverage`, which is where files added by this push show up as `MISSING`.
+2. Rebuild the inventory with `python3 "$SKILL/scripts/diff_inventory.py" <base>..HEAD --json > /tmp/sdmr-inventory.json`.
+3. Fetch all pages of general and diff comments including replies using the platform reference. If a listing fails or is incomplete, report the gap and retry the read before creating or retiring any summary.
+4. Run `python3 "$SKILL/scripts/sync_state.py" --inventory /tmp/sdmr-inventory.json --comments /tmp/sdmr-comments.json`. On GitHub append `--comments /tmp/sdmr-overview.json` to include Conversation comments. Read the actions, defects and file coverage.
 5. Act on each class (below). Read the actual new code before rewriting any body - the classifier tells you *that* something changed, never *what it now means*.
-6. Rewrite the overview comment in place; any push can invalidate its intent, behavior table, or entry-point graph.
-7. Re-run the cross-reference pass (SKILL.md §6 phase 2) if any comment was deleted or reposted - its URL changed, and links to it in other comments are now dead.
-8. Report: how many annotations were kept, updated, removed, added.
+6. Refresh the single summary in Overview as described below. Check file and inline annotations for current diff placement.
+7. Recheck diff-line links in every annotation, even those classified `ok`. Update links when the target line moves or the reviewed revision changes, and replace legacy comment links, repository file links or unresolved tokens with verified diff-line links. If the target is no longer in the diff, name the file and symbol without a link. Refresh screenshots when the depicted UI changes.
+8. Report how many annotations were kept, updated, removed or added, and any gaps in Changes visibility or screenshots.
 
 ## Classes and what to do
 
 | Class | Meaning | Action |
 |---|---|---|
-| `ok` | Anchor line and fingerprint both unchanged | **Nothing.** Do not re-post, do not "refresh". Untouched comments keep their URLs and the thread history reviewers have already read. |
+| `ok` | Anchor line and fingerprint both unchanged | Leave it alone unless a link, screenshot or diff position needs fixing. |
 | `moved` | Same code, different line number | Re-anchor. Prefer editing the existing comment if the platform still renders it correctly; repost only if it has become unanchored. |
 | `stale` | The code it described changed | Re-read it, rewrite the body, edit in place. Update `fp=` (inline) or `ffp=` (file) in the marker. |
 | `orphaned` | File or hunk no longer in the diff | Delete the comment. If deletion is not permitted, replace the body with one line: `Change described here was removed in a later push.` plus the marker. |
@@ -35,11 +35,22 @@ And separately, from the `file coverage` section of the report:
 
 A file that leaves the diff entirely (reverted in a later commit) shows up as an `orphaned` file comment - delete it.
 
+## Keep one summary in Overview
+
+Rebuild the summary from the entire current MR on every sync, including after a rebase. Keep the `<!-- sdmr:v1 kind=overview -->` marker on the last line. Verify authorship before editing any marked comment.
+
+1. Keep the oldest top-level summary in Overview (Conversation on GitHub). Edit it by ID when the summary changes. Preserve its ID even if every file in the diff changed. Skip the write when the body is identical.
+2. If there is no top-level summary, recheck just before posting and create one only if still missing. A summary attached to a file or line does not count. After an uncertain write, re-fetch before retrying to avoid duplicate posts.
+3. Verify the retained summary before retiring duplicates and legacy diff summaries. Delete an extra only if it has no replies. If it has replies or you cannot tell, replace only the skill's comment body with a brief notice that the summary is in Overview. Remove the marker from that notice. Leave human comments untouched.
+4. Re-fetch both kinds of comments and verify that exactly one marked summary remains, at MR level. Report any remaining duplicates or placement problems.
+
+Move misplaced file and inline annotations to the appropriate diff position, preserving replies as above. Their cross-references still point to exact lines in Changes.
+
 ## Edit, don't churn
 
 Prefer `PATCH`/`PUT` over delete-and-repost:
 
-- Editing keeps the comment's URL, so cross-references and anything a reviewer bookmarked stay valid.
+- Editing keeps the comment's URL, so reviewer bookmarks stay valid.
 - Editing keeps replies. Deleting a comment a human replied to destroys their words - **never delete a comment that has replies**; edit the body instead.
 - A reposted comment re-notifies every subscriber. A reviewer who gets eight notifications per push stops reading them.
 

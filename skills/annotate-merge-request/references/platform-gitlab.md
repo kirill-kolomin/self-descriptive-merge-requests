@@ -5,7 +5,7 @@ Verified against the GitLab REST API docs (Notes API, Discussions API) as of 202
 Use `glab` when it is installed and authenticated (`glab auth status`); fall back to `curl` with `$GITLAB_TOKEN` against `$CI_API_V4_URL` / `https://gitlab.com/api/v4`. `glab api` proxies the REST API with auth already handled, which is the most reliable path:
 
 ```bash
-glab api projects/:id/merge_requests/:iid/notes -X POST -f body="..."
+glab api projects/:id/merge_requests/:iid
 ```
 
 `:id` may be the URL-encoded path (`group%2Fproject`); `glab api` substitutes `:id` for the current repo automatically. `:iid` is the MR's **internal** id (the number in the MR URL), not the global `id`.
@@ -27,19 +27,18 @@ glab api projects/:id/merge_requests/:iid | jq '.diff_refs'
 
 `diff_refs` is the authoritative source for `position[*_sha]`. Local `HEAD` can differ from the MR head (unpushed commits), and a mismatched `head_sha` makes the position invalid - the API rejects it with `400 Note {:line_code=>["must be a valid line code"]}`.
 
-## Overview comment (MR level)
+## One summary in Overview
 
-```bash
-glab api projects/:id/merge_requests/:iid/notes -X POST --field body="$(cat overview.md)"
-```
-
-Notes created this way are **not** attached to a line and are **not** resolvable threads - exactly what the overview comment needs. `POST .../notes` does not accept a `position` parameter at all; it cannot create inline comments.
-
-Update and delete:
+Find the top-level note with `kind=overview` and no diff position. Update it by note ID when its content changes.
 
 ```bash
 glab api projects/:id/merge_requests/:iid/notes/<note_id> -X PUT --field body="$(cat overview.md)"
-glab api projects/:id/merge_requests/:iid/notes/<note_id> -X DELETE
+```
+
+Only when no top-level summary exists, create one via the Notes API without a position.
+
+```bash
+glab api projects/:id/merge_requests/:iid/notes -X POST --field body="$(cat overview.md)"
 ```
 
 ## Inline comment (diff level)
@@ -93,7 +92,7 @@ Multi-line annotations use `position[line_range][start]` / `[end]`. Prefer a sin
 
 ## Resolvable threads: leave them open
 
-**This is the one GitLab-specific trap.** Every diff comment is a thread, and threads are resolvable; there is no API flag to create a non-resolvable diff note. So each annotation is, mechanically, an open thread.
+File and inline comments create resolvable diff threads. The MR summary is a separate top-level note.
 
 **Leave them open anyway.** A resolved thread renders collapsed - the reviewer would have to click open every annotation before reading it, which costs more attention than the annotation saves. Open threads are visible at a glance, and the reviewer resolving one is a natural "I've read this".
 
@@ -120,13 +119,10 @@ Resolving needs the Developer role or above, or authorship of the change under r
 
 ```bash
 glab api "projects/:id/merge_requests/:iid/discussions?per_page=100" --paginate \
-  | jq '[.[] | {discussion_id: .id, individual_note,
-                notes: [.notes[] | select(.body | contains("<!-- sdmr:v1"))
-                        | {id, body, position, resolved, author: .author.username}]}]
-      | map(select(.notes | length > 0))' > /tmp/sdmr-comments.json
+  | jq -s 'add // []' > /tmp/sdmr-comments.json
 ```
 
-The discussions listing includes individual notes too (`individual_note: true`), so this one call finds both the overview comment and the inline ones. Match on the `<!-- sdmr:v1` marker - never on author alone, since the same account posts human comments too.
+The listing includes the unpositioned Overview note and diff comments. Keep unmarked replies so sync can detect them. Verify ownership of marked comments before editing.
 
 Edit a note inside a thread:
 
@@ -137,11 +133,9 @@ glab api projects/:id/merge_requests/:iid/discussions/<discussion_id>/notes/<not
 
 Send either `body` or `resolved` in one call, never both.
 
-## Comment permalinks (for cross-references)
+## Diff-line links
 
-`https://<host>/<group>/<project>/-/merge_requests/<iid>#note_<note_id>`
-
-The note id comes back in the POST response (`.id`, or `.notes[0].id` for a discussion). Collect them all, then run phase 2 of the cross-reference pass.
+Copy the target line link from the MR's Changes tab. Verify that it opens the diff at that line, not a repository file or a `#note_<note_id>` thread.
 
 ## Staleness signals
 
