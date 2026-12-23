@@ -65,7 +65,7 @@ Every file the inventory marks `requires_file_comment: true` gets exactly one fi
 
 What varies is *shape* and *length*, not existence:
 
-- A file with real logic changes gets the full template (`references/annotation-format.md`): role, why it changed, before → after, reached from.
+- A file with real logic changes gets the [full template](references/annotation-format.md#file-comment). If the file implements **several distinct requirements**, keep one file comment with one final marker. Give each requirement a named block with its own **Role**, **Reached from**, **Before → after**, and **Why it changed**, in that order. Separate blocks with a Markdown horizontal rule (`---`). Keep all hunks for the same requirement together.
 - **A spec or test file gets a test-case list instead** - every case it now contains, each with a status (`unchanged` / `adapted` / `added` / `removed`) and, for the changed ones, a short description. The standard template is wrong for specs: nothing calls them, so the entry-point section is empty by construction. The inventory computes the statuses for you (`test_cases` per file); `adapted` cases are the ones a reviewer most needs, so they come first and must say whether the *call shape* or the *expectation* changed. Full rules in `references/annotation-format.md`.
 - A mechanical file gets **one line** that lets the reviewer skip it with confidence: `Import paths only - follows the rename of PricingService; no behavior change.`
 - A deleted file gets one line on why it is gone and what replaced it - often the single most useful annotation in an MR.
@@ -115,6 +115,8 @@ The *size* of the code is not the test - its *inferential distance* is. A 6-line
 - Exceeding a budget is a signal, not a license: if more than 12 spots in one MR are genuinely non-obvious, the MR is too large, or the explanation belongs in the overview where it can be told as one story. Say that to the user.
 
 Each inline annotation uses the same sections as the file comment, scoped to that hunk, and stays short - 3 to 6 lines, read inside a cramped diff view.
+
+If it is unclear which requirement a line implements, you may name the matching file block in an inline note and explain the connection. The file comment must still cover every requirement.
 
 ## 6. Cross-references within the MR
 

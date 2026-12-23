@@ -65,6 +65,7 @@ And conversely, a 300-line generated client needs one line in the overview, not 
 ## Borderline cases
 
 - **Two annotations would say the same thing.** Write one, in the overview, and mention both files. Repetition reads as noise and trains the reviewer to skim.
+- **Several requirements touch the same file.** An inline note can clarify which requirement explains a particular line. Use the title or ID from the file comment. Skip the note if the connection is already clear.
 - **The whole file is new and non-trivial.** Its file comment carries the role and the entry points. Add inline notes only for the specific methods a reviewer could not follow from that - not one per method. Per-method notes on a new file are the single most common way this skill becomes spam.
 - **A hunk is non-obvious *only* because the MR is large.** That is a reading-order problem; fix it in the overview's reading order, not with an inline comment.
 - **You are unsure.** Skip the inline comment and fold the point into the overview. One extra sentence in a comment the reviewer is already reading costs far less than one more comment.
