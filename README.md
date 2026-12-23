@@ -110,7 +110,9 @@ When a change supports another significant part of the MR, the annotation explai
 
 ### 5. Screenshots for UI components
 
-The relevant annotation includes a screenshot from the running UI with a red outline around the component. If the UI cannot be captured or the image cannot be attached, the agent reports what is missing.
+Each UI annotation includes a screenshot of the component. Any capture method is fine as long as the image shows the component's actual, current state in the running application at the revision under review. A visible border must enclose the component. Prefer red, or use another color for better contrast. For a removed component, capture the base revision and label the image as the previous UI.
+
+The [capture guide](skills/annotate-merge-request/references/component-screenshots.md) includes an optional Playwright helper for cropping, outlining and masking sensitive content. During sync, `--screenshots` checks for missing or repeated image descriptions in each planned comment. The agent checks the images themselves against the running application and reports any capture or publishing gaps.
 
 ## When it stays quiet
 
@@ -184,19 +186,19 @@ The agent detects the platform from the git remote and finds the open MR for the
 
 ## Included scripts
 
-Both are plain Python 3 with no dependencies, and can be run on their own from anywhere (give them an absolute path - the agent does the same, since it runs from your repository, not from the skill directory):
+The two Python 3 scripts use only the standard library. Run them from the repository under review using absolute paths to the installed skill.
 
 ```bash
 # map a diff range into the hunks an inline comment could anchor to
-python3 skills/annotate-merge-request/scripts/diff_inventory.py \
-    "$(git merge-base HEAD origin/main)..HEAD"
+python3 "$SKILL/scripts/diff_inventory.py" \
+    "$(git merge-base HEAD origin/main)..HEAD" --json > inventory.json
 
 # classify existing annotations against the current diff
-python3 skills/annotate-merge-request/scripts/sync_state.py \
+python3 "$SKILL/scripts/sync_state.py" \
     --inventory inventory.json --comments comments.json
 ```
 
-`sync_state.py` accepts the raw comments JSON from any of the three platforms.
+`SKILL` is the absolute path to `skills/annotate-merge-request`. `sync_state.py` accepts raw comments JSON from any of the three platforms. Add `--screenshots screenshots.json` to check a capture plan.
 
 ## Conformance
 

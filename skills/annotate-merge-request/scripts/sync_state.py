@@ -13,7 +13,8 @@ comment's `<!-- sdmr:v1 ... -->` marker against a fresh inventory from
 
 It also lists hunks that now have no annotation (`uncovered`) and defects in
 the posted comments (leftover cross-reference tokens, duplicate slugs,
-malformed markers).
+malformed markers). With --screenshots, it checks for each planned image's
+alt text in the appropriate comment. Verify the images themselves separately.
 
 Usage:
     python3 sync_state.py --inventory inv.json --comments gitlab-or-github.json [...]
@@ -243,7 +244,7 @@ def classify(comment: dict, marker: dict, by_fingerprint, by_path, files) -> dic
         expected = marker.get("ffp") or fp
         if expected and expected == entry["file_fingerprint"]:
             result["class"] = "ok"
-            result["action"] = "no change - do not repost or refresh"
+            result["action"] = "keep in place unless a screenshot, link or position needs updating"
         else:
             result["class"] = "stale"
             result["action"] = (
@@ -265,7 +266,7 @@ def classify(comment: dict, marker: dict, by_fingerprint, by_path, files) -> dic
         result["symbol"] = hunk["symbol"]
         if line is not None and hunk["anchor_new_line"] == line:
             result["class"] = "ok"
-            result["action"] = "no change - do not repost or refresh"
+            result["action"] = "keep in place unless a screenshot, link or position needs updating"
         else:
             result["class"] = "moved"
             result["action"] = (
@@ -386,6 +387,26 @@ def check_overviews(annotations):
     return defects
 
 
+def screenshot_defects(marked, expected):
+    """Check the skill's one-image-per-line Markdown against a capture plan."""
+    by_slug = {m.get("slug"): c for c, m in marked if m.get("kind") in ("file", "inline")}
+    defects = []
+    for slug, labels in expected.items():
+        comment = by_slug.get(slug, {})
+        # Standalone image lines exclude quotations, ordinary links and examples in prose.
+        images = re.findall(r"^!\[([^\]\n]+)\]\((https://[^\s]+|/uploads/[^\s]+)\)[ \t]*$",
+                            comment.get("body", "").replace("\r\n", "\n"), re.MULTILINE)
+        for label in labels:
+            count = sum(alt == label for alt, _ in images)
+            if count != 1:
+                defects.append({
+                    "comment_id": comment.get("id"),
+                    "defect": "missing screenshot" if not count else "duplicate screenshot",
+                    "detail": f"{slug} — {label}",
+                })
+    return defects
+
+
 def find_defects(marked, annotations):
     defects = check_overviews(annotations)
     slugs: dict[str, list] = {}
@@ -478,6 +499,7 @@ def main(argv=None) -> int:
     p.add_argument("--inventory", required=True, help="JSON from diff_inventory.py --json")
     p.add_argument("--comments", required=True, action="append",
                    help="platform JSON with the MR's comments (repeatable)")
+    p.add_argument("--screenshots", help="JSON mapping annotation slugs to required image alt texts")
     p.add_argument("--include-trivial", action="store_true",
                    help="also list likely-trivial hunks as uncovered candidates")
     p.add_argument("--json", action="store_true", help="emit JSON instead of a text report")
@@ -524,6 +546,18 @@ def main(argv=None) -> int:
         "defects": find_defects(marked, annotations),
         "summary": summary,
     }
+    if args.screenshots:
+        with open(args.screenshots, encoding="utf-8") as fh:
+            expected = json.load(fh)
+        if not isinstance(expected, dict) or not all(
+            slug.strip() and isinstance(labels, list) and labels
+            and all(isinstance(label, str) and label.strip() for label in labels)
+            and len(set(labels)) == len(labels)
+            for slug, labels in expected.items()
+        ):
+            p.error("--screenshots expects annotation slugs mapped to lists of distinct alt texts")
+        report["defects"].extend(screenshot_defects(marked, expected))
+
     report["summary"]["files_missing_comment"] = sum(1 for r in coverage if r["state"] == "MISSING")
     report["summary"]["uncovered_hunks"] = len(report["uncovered"])
     report["summary"]["defects"] = len(report["defects"])
