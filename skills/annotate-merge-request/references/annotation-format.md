@@ -93,7 +93,7 @@ For a temporary workaround, include the removal condition in **Why it changed** 
 
 ### Multiple requirements in one file
 
-Group changes by the behavior each requirement calls for. Two requirements can share a method or even a hunk. Give each a short title that names the behavior and include the issue ID when available. Start each block with the file's role in that requirement, then give its verified call path, before → after behavior and reason. If a caller cannot be verified, mark it unresolved in that block.
+Group changes by the behavior each requirement calls for. Two requirements can share a method or even a hunk. Give each a short title that names the behavior and include the issue ID when available. Follow the standard field order in every block. Explain the file's role in that requirement, why it changed, and the behavior before and after. End with the verified call path. If a caller cannot be verified, mark it unresolved in that block.
 
 Put `---` on its own line with a blank line on each side. Place a single file marker after the last block.
 
@@ -102,11 +102,11 @@ Put `---` on its own line with a blank line on each side. Place a single file ma
 
 **Role** — Calculates the tax due on an order.
 
-**Reached from** — `POST /api/orders` → `OrderController.create` → `PricingService.quote`
+**Why it changed** — Rounding each item separately could make the order's tax total differ from the receipt by a cent.
 
 **Before → after** — Tax was rounded per item → tax is rounded once per order.
 
-**Why it changed** — Rounding each item separately could make the order's tax total differ from the receipt by a cent.
+**Reached from** — `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 
 ---
 
@@ -114,11 +114,11 @@ Put `---` on its own line with a blank line on each side. Place a single file ma
 
 **Role** — Calculates how much to refund for a returned item.
 
-**Reached from** — `POST /api/refunds` → `RefundController.create` → `PricingService.refund`
+**Why it changed** — A customer who paid $80 after a 20% discount could get a $100 refund.
 
 **Before → after** — Customers received the full list price → they receive the amount they paid after discounts.
 
-**Why it changed** — A customer who paid $80 after a 20% discount could get a $100 refund.
+**Reached from** — `POST /api/refunds` → `RefundController.create` → `PricingService.refund`
 
 <!-- sdmr:v1 kind=file slug=pricing-service anchor=src/pricing/service.ts ffp=cf13b644b329 -->
 ```

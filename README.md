@@ -60,7 +60,7 @@ rounding mode is untouched, so historical invoices are unaffected.
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 ```
 
-If a file implements several requirements, its comment contains [one block per requirement](skills/annotate-merge-request/references/annotation-format.md#multiple-requirements-in-one-file), separated by horizontal rules. Each block explains the file's role in that requirement, the call path, the behavior before and after, and the reason for the change. An inline note can identify which requirement explains a particular line when the connection is hard to see.
+If a file implements several requirements, its comment contains [one block per requirement](skills/annotate-merge-request/references/annotation-format.md#multiple-requirements-in-one-file), separated by horizontal rules. Each block explains the file's role in that requirement, why it changed, the behavior before and after, and where the code is called from. An inline note can identify which requirement explains a particular line when the connection is hard to see.
 
 A mechanical file gets exactly one line, written so you can skip it with confidence:
 
