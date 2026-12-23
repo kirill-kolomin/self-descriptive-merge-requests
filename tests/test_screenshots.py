@@ -15,23 +15,23 @@ from sync_state import main, screenshot_defects
 class ScreenshotTests(unittest.TestCase):
     def check_images(self, body, kind="file"):
         marked = [({"id": 7, "body": body}, {"kind": kind, "slug": "captions"})]
-        return screenshot_defects(marked, {"captions": ["Русский"]})
+        return screenshot_defects(marked, {"captions": ["Captions — on"]})
 
     def test_markdown_in_file_and_inline_notes(self):
-        self.assertEqual(self.check_images("Text\r\n![Русский](https://example.org/a.png)\r\n"), [])
-        self.assertEqual(self.check_images("![Русский](/uploads/a.png)", "inline"), [])
+        self.assertEqual(self.check_images("Text\r\n![Captions — on](https://example.org/a.png)\r\n"), [])
+        self.assertEqual(self.check_images("![Captions — on](/uploads/a.png)", "inline"), [])
 
     def test_links_quotes_and_local_files_do_not_count(self):
-        for body in ["[Русский](https://example.org/a.png)", "> ![Русский](https://example.org/a.png)",
-                     "![Русский](file:///tmp/a.png)", "![Русский](./a.png)"]:
+        for body in ["[Captions — on](https://example.org/a.png)", "> ![Captions — on](https://example.org/a.png)",
+                     "![Captions — on](file:///tmp/a.png)", "![Captions — on](./a.png)"]:
             with self.subTest(body=body):
                 self.assertEqual(self.check_images(body)[0]["defect"], "missing screenshot")
 
     def test_duplicates_and_missing_target(self):
-        result = self.check_images("![Русский](https://example.org/1.png)\n![Русский](https://example.org/2.png)")
+        result = self.check_images("![Captions — on](https://example.org/1.png)\n![Captions — on](https://example.org/2.png)")
         self.assertEqual(result[0]["defect"], "duplicate screenshot")
         self.assertEqual(result[0]["comment_id"], 7)
-        missing = screenshot_defects([], {"captions": ["Русский"]})
+        missing = screenshot_defects([], {"captions": ["Captions — on"]})
         self.assertIsNone(missing[0]["comment_id"])
         self.assertEqual(missing[0]["defect"], "missing screenshot")
 
