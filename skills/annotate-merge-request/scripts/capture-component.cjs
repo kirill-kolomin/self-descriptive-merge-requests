@@ -4,7 +4,7 @@ const { dirname } = require("node:path");
 
 /**
  * Capture a visible Playwright locator with a border (red by default). A context locator
- * selects a wider crop, e.g. the player around an open captions menu.
+ * selects a wider crop, such as the player around an open captions menu.
  */
 async function captureComponent(target, path, {
   context = target, padding = 16, mask = [], outlineColor = "#ef2020",
@@ -38,7 +38,7 @@ async function captureComponent(target, path, {
 
   const outline = await page.evaluateHandle(({ rect, outlineColor }) => {
     if (!CSS.supports("color", outlineColor)) {
-      throw new Error("Choose a valid CSS color for the component border.");
+      throw new Error("Choose a color the browser recognizes for the component border.");
     }
     const mark = document.createElement("div");
     mark.setAttribute("aria-hidden", "true");

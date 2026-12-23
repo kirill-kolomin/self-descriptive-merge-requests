@@ -110,7 +110,7 @@ When a change supports another significant part of the MR, the annotation explai
 
 ### 5. Screenshots for UI components
 
-Each UI annotation includes a screenshot of the component. Any capture method is fine as long as the image shows the component's actual, current state in the running application at the revision under review. A visible border must enclose the component. Prefer red, or use another color for better contrast. For a removed component, capture the base revision and label the image as the previous UI.
+Each annotation about a user interface component includes a screenshot of that component. Any capture method is fine as long as the image shows the component's actual, current state in the running application at the revision under review. A visible border must enclose the component. Prefer red, or use another color for better contrast. For a removed component, capture the base revision and label the image as the previous interface.
 
 The [capture guide](skills/annotate-merge-request/references/component-screenshots.md) includes an optional Playwright helper for cropping, outlining and masking sensitive content. During sync, `--screenshots` checks for missing or repeated image descriptions in each planned comment. The agent checks the images themselves against the running application and reports any capture or publishing gaps.
 
@@ -198,7 +198,7 @@ python3 "$SKILL/scripts/sync_state.py" \
     --inventory inventory.json --comments comments.json
 ```
 
-`SKILL` is the absolute path to `skills/annotate-merge-request`. `sync_state.py` accepts raw comments JSON from any of the three platforms. Add `--screenshots screenshots.json` to check a capture plan.
+`SKILL` is the absolute path to `skills/annotate-merge-request`. `sync_state.py` accepts the raw comment data returned by any of the three platforms. Add `--screenshots screenshots.json` to check a capture plan.
 
 ## Conformance
 

@@ -1,6 +1,6 @@
 ---
 name: annotate-merge-request
-description: Annotate a merge request / pull request with reviewer-facing explanations of AI-authored changes - intent, before/after behavior, a verified entry-point graph, and marked screenshots of UI changes - as one persistent MR-level summary, a file-level comment on every changed file, and inline comments on the genuinely non-obvious spots, all kept in sync after every push. Use this skill whenever the user wants to explain, document, annotate, or "self-describe" an MR/PR for reviewers, make an AI-generated MR reviewable without a Q&A round-trip, comment on a diff in GitLab/GitHub/Bitbucket, or refresh/re-check MR comments after pushing new commits - including phrasings like "explain this MR", "annotate the diff", "comment the PR for reviewers", or "update my MR comments".
+description: Annotate a merge request or pull request for reviewers. Explain why the code changed, compare behavior before and after the change, build a verified entry-point graph and show marked screenshots of user interface changes. Keep one summary, a comment on each changed file and inline notes for non-obvious changes in sync after every push. Use this skill to explain or document agent-authored changes, make a merge request self-descriptive, annotate a diff on GitLab, GitHub or Bitbucket, or refresh review comments after a push. Typical requests include "explain this merge request", "annotate the diff", "comment on the pull request for reviewers" and "update my merge request comments".
 license: MIT
 metadata:
   author: Kirill Kolomin
@@ -45,7 +45,7 @@ Read `references/platform-gitlab.md`, `references/platform-github.md`, or `refer
 
 ## 2. Build the change inventory
 
-The scripts live next to this file, in `scripts/`. **Invoke them by absolute path**, built from this skill's own directory - the working directory during a run is the user's repository, not the skill, so a bare `scripts/...` path fails. Below, `$SKILL` stands for the directory containing this SKILL.md (e.g. `~/.claude/skills/annotate-merge-request` for a user-level install, or the plugin's `skills/annotate-merge-request` when loaded from a plugin).
+The scripts live next to this file, in `scripts/`. **Invoke them by absolute path**, built from this skill's own directory - the working directory during a run is the user's repository, not the skill, so a bare `scripts/...` path fails. Below, `$SKILL` stands for the directory containing this SKILL.md (for example, `~/.claude/skills/annotate-merge-request` for a user-level install, or the plugin's `skills/annotate-merge-request` when loaded from a plugin).
 
 ```bash
 python3 "$SKILL/scripts/diff_inventory.py" <base>..HEAD --json > /tmp/sdmr-inventory.json
@@ -74,11 +74,11 @@ Anchor these as **file-level** comments (`subject_type=file` on GitHub, `positio
 
 Writing one-liners well is the whole skill here. Volume now scales with file count, so **a mechanical file described in three paragraphs is a defect**, not thoroughness.
 
-### UI component screenshots
+### Screenshots of user interface components
 
-Include a screenshot for each UI component you explain. **Use any capture method** that shows the component's actual, current state in the running application at the revision under review. Open the relevant screen and reproduce the state the annotation explains using safe test data. Never substitute a mockup, an isolated recreation or a stale screenshot. For a removed component, capture the application at the base revision and clearly label the image as the previous UI.
+Include a screenshot for each component you explain. **Use any capture method** that shows the component's actual, current state in the running application at the revision under review. Open the relevant screen and reproduce the state the annotation explains using safe test data. Never substitute a mockup, an isolated recreation or a stale screenshot. For a removed component, capture the application at the base revision and clearly label the image as the previous interface.
 
-**Draw a visible border around the specific component.** Prefer red. Choose another color if it stands out better. Keep enough surrounding UI to orient the reviewer. Inspect each image for accuracy, readability, clipping and sensitive information.
+**Draw a visible border around the specific component.** Prefer red. Choose another color if it stands out better. Show enough of the surrounding screen to orient the reviewer. Inspect each image for accuracy, readability, clipping and sensitive information.
 
 Follow [the capture and verification guide](references/component-screenshots.md) to map each component and state to an annotation slug. Include the marked screenshot in the preview. Use an approved attachment location reviewers can access and embed the image directly in the relevant inline annotation or, if there is none, in the file comment. Report any capture or attachment gaps.
 
@@ -173,7 +173,7 @@ Tell the user:
 
 ## Reference files
 
-- `references/component-screenshots.md` - capture, privacy, placement and verification for UI changes
+- `references/component-screenshots.md` - capture, privacy, placement and verification for user interface changes
 - `scripts/capture-component.cjs` - optional Playwright helper for capturing a component with a temporary border
 - `references/annotation-format.md` - exact structure of the overview, file, and inline comments, with worked examples
 - `references/significance-test.md` - annotate/skip rules for inline comments, and the autogenerated exemption for file comments

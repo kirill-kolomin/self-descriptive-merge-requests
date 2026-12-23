@@ -14,7 +14,7 @@ comment's `<!-- sdmr:v1 ... -->` marker against a fresh inventory from
 It also lists hunks that now have no annotation (`uncovered`) and defects in
 the posted comments (leftover cross-reference tokens, duplicate slugs,
 malformed markers). With --screenshots, it checks for each planned image's
-alt text in the appropriate comment. Verify the images themselves separately.
+alternative text in the appropriate comment. Verify the images themselves separately.
 
 Usage:
     python3 sync_state.py --inventory inv.json --comments gitlab-or-github.json [...]
@@ -499,7 +499,7 @@ def main(argv=None) -> int:
     p.add_argument("--inventory", required=True, help="JSON from diff_inventory.py --json")
     p.add_argument("--comments", required=True, action="append",
                    help="platform JSON with the MR's comments (repeatable)")
-    p.add_argument("--screenshots", help="JSON mapping annotation slugs to required image alt texts")
+    p.add_argument("--screenshots", help="path to a .json file mapping annotation slugs to required image descriptions")
     p.add_argument("--include-trivial", action="store_true",
                    help="also list likely-trivial hunks as uncovered candidates")
     p.add_argument("--json", action="store_true", help="emit JSON instead of a text report")
@@ -555,7 +555,7 @@ def main(argv=None) -> int:
             and len(set(labels)) == len(labels)
             for slug, labels in expected.items()
         ):
-            p.error("--screenshots expects annotation slugs mapped to lists of distinct alt texts")
+            p.error("--screenshots expects annotation slugs mapped to lists of distinct image descriptions")
         report["defects"].extend(screenshot_defects(marked, expected))
 
     report["summary"]["files_missing_comment"] = sum(1 for r in coverage if r["state"] == "MISSING")
