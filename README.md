@@ -60,7 +60,9 @@ rounding mode is untouched, so historical invoices are unaffected.
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 ```
 
-...while a mechanical file gets exactly one line, written so you can skip it with confidence:
+If a file implements several requirements, its comment contains [one block per requirement](skills/annotate-merge-request/references/annotation-format.md#multiple-requirements-in-one-file), separated by horizontal rules. Each block explains the file's role in that requirement, why it changed, the behavior before and after, and where the code is called from. An inline note can identify which requirement explains a particular line when the connection is hard to see.
+
+A mechanical file gets exactly one line, written so you can skip it with confidence:
 
 ```markdown
 Import paths only - follows the rename of `PricingService`; no behavior change.
@@ -154,7 +156,7 @@ Run `sync` after each push. It checks for a missing, duplicated or misplaced sum
 
 | | | |
 |---|---|---|
-| `ok` | anchor and fingerprint unchanged | left completely alone |
+| `ok` | anchor and fingerprint unchanged | kept unless requirements need separating or links, screenshots or placement need fixing |
 | `moved` | same code, new line | re-anchored |
 | `stale` | the code it described changed | re-read and rewritten in place |
 | `orphaned` | file or hunk is gone | removed |
