@@ -95,30 +95,30 @@ For a temporary workaround, include the removal condition in **Why it changed** 
 
 Group changes by the behavior each requirement calls for. Two requirements can share a method or even a hunk. Give each a short title that names the behavior and include the issue ID when available. Start each block with the file's role in that requirement, then give its verified call path, before → after behavior and reason. If a caller cannot be verified, mark it unresolved in that block.
 
-Put `---` on its own line with a blank line on each side. Place a single file marker after the last block. Use the MR's language, as in this Russian example.
+Put `---` on its own line with a blank line on each side. Place a single file marker after the last block.
 
 ```markdown
-**#4412 · Округление налога**
+**#4412 · Tax rounding at checkout**
 
-**Роль** — рассчитывает налог при оформлении заказа.
+**Role** — Calculates the tax due on an order.
 
-**Откуда вызывается** — `POST /api/orders` → `OrderController.create` → `PricingService.quote`
+**Reached from** — `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 
-**До → после** — округляли налог по каждой позиции → округляем один раз по всему заказу.
+**Before → after** — Tax was rounded per item → tax is rounded once per order.
 
-**Зачем изменился** — из-за округления по позициям налог в заказе и в чеке мог отличаться на копейку.
+**Why it changed** — Rounding each item separately could make the order's tax total differ from the receipt by a cent.
 
 ---
 
-**#4510 · Возврат товара со скидкой**
+**#4510 · Refunds for discounted items**
 
-**Роль** — определяет, сколько денег вернуть покупателю за товар.
+**Role** — Calculates how much to refund for a returned item.
 
-**Откуда вызывается** — `POST /api/refunds` → `RefundController.create` → `PricingService.refund`
+**Reached from** — `POST /api/refunds` → `RefundController.create` → `PricingService.refund`
 
-**До → после** — возвращали полную цену товара → возвращаем сумму, уплаченную с учётом скидки.
+**Before → after** — Customers received the full list price → they receive the amount they paid after discounts.
 
-**Зачем изменился** — за товар ценой 1 000 ₽ со скидкой 20 % покупателю возвращали 1 000 ₽ вместо 800 ₽.
+**Why it changed** — A customer who paid $80 after a 20% discount could get a $100 refund.
 
 <!-- sdmr:v1 kind=file slug=pricing-service anchor=src/pricing/service.ts ffp=cf13b644b329 -->
 ```
@@ -233,7 +233,7 @@ Anchored to a specific new-side line inside a hunk. Only for spots that pass the
 
 Three to six lines total. If an inline comment needs more than that, it is really about the file (move it into the file comment) or about the MR as a whole (move it into the overview and link to the line from there).
 
-When the connection to a requirement is unclear, you can use its title or ID in the inline explanation. For example, on the line that reads the original order's discount, write “**Зачем (#4510)** — берём скидку из заказа, потому что к моменту возврата акция могла закончиться.” Skip notes that would only repeat the file block.
+When the connection to a requirement is unclear, you can use its title or ID in the inline explanation. For example, on the line that reads the original order's discount, write “**Why (#4510)** — Use the discount recorded at checkout because the promotion may have expired by the time the customer returns the item.” Skip notes that would only repeat the file block.
 
 ### Worked example - annotate
 
