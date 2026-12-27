@@ -10,6 +10,8 @@ glab api projects/:id/merge_requests/:iid
 
 `:id` may be the URL-encoded path (`group%2Fproject`); `glab api` substitutes `:id` for the current repo automatically. `:iid` is the MR's **internal** id (the number in the MR URL), not the global `id`.
 
+For [related claims](annotation-format.md#line-breaks) in notes and discussions, end each line except the last with one backslash (`\`) immediately followed by a newline. [GitLab joins lines separated by a bare newline](https://docs.gitlab.com/user/markdown/#newlines). When writing the body from a shell, use a quoted heredoc (`<<'EOF'`) so the shell preserves the backslash and newline.
+
 ## Find the MR and the diff range
 
 ```bash
