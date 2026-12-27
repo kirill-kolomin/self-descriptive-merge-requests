@@ -4,6 +4,8 @@
 
 Keep one top-level PR summary in Overview and update it by comment ID. On Cloud, omit `inline` for the summary and include it for file and line comments.
 
+For [related claims](annotation-format.md#line-breaks), use two ASCII spaces followed by a newline in the comment text. Preserve both spaces when serializing `content.raw` on [Cloud](https://support.atlassian.com/bitbucket-cloud/docs/markup-comments/) or `text` on [Data Center](https://confluence.atlassian.com/bitbucketserver/markdown-syntax-guide-776639995.html). Avoid HTML `<br>` tags. Verify the rendered result on the target instance.
+
 ## Bitbucket Cloud
 
 ```bash

@@ -6,6 +6,8 @@ Use `gh` (`gh auth status` to confirm). `gh api` handles auth, pagination (`--pa
 
 Use a single issue comment for the PR summary in Conversation. Use review comments for file and inline annotations in Files changed.
 
+For [related claims](annotation-format.md#line-breaks), put one plain newline between them in the body sent to `gh api`. [GitHub renders single newlines in PR comments](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#line-breaks). Avoid wrapping a sentence to fit the source file.
+
 ## Find the PR and the diff range
 
 ```bash

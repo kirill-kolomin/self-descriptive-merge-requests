@@ -30,6 +30,8 @@ gh skill install kirill-kolomin/self-descriptive-merge-requests
 
 ## What it posts
 
+Each distinct claim starts on its own line. Related claims stay in one paragraph, with no blank lines between them. The examples below use [GitLab line breaks](skills/annotate-merge-request/references/annotation-format.md#line-breaks). The agent adapts them for GitHub and Bitbucket.
+
 ### 1. One summary in Overview
 
 The agent keeps one top-level summary for the lifetime of the MR. Each sync updates that same comment in place as the changes evolve. The summary includes the following sections.
@@ -51,11 +53,11 @@ What varies is length, not existence:
 ```markdown
 **Role:** Owns invoice total calculation.
 
-**Why it changed:** Tax was applied after rounding, so multi-item invoices drifted by up to
-a cent per item (#4412). The order of the two operations is now fixed.
+**Why it changed:** Rounding before tax could make the invoice and receipt differ by a cent (#4412).\
+Checkout now applies tax before rounding the total.
 
-**Before → after:** Totals on multi-item invoices change by at most 1 cent. The stored
-rounding mode is untouched, so historical invoices are unaffected.
+**Before → after:** Totals on new multi-item invoices can change by up to one cent.\
+Existing invoices keep their original rounding mode and totals.
 
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 ```
@@ -77,11 +79,10 @@ A deleted file gets one line on why it is gone and what replaced it - often the 
 
 **Changed cases**
 
-- **applies tax after rounding** - `adapted` (expectation): expected total changed
-  12.00 → 12.01, because tax is now applied before rounding. The old number encoded the bug.
-- **keeps per-tenant rounding independent** - `added`: two tenants with the same cart
-  must not share a rounded total.
-- **rejects a negative tax rate** - `removed`: validation moved into `TaxRate.parse`.
+- **applies tax before rounding** — `adapted` (expectation) — The expected total changed from 12.00 to 12.01.\
+  The old value reflected the rounding bug in #4412.
+- **keeps per-tenant rounding independent** — `added` — Two tenants with the same cart must not share a rounded total.
+- **rejects a negative tax rate** — `removed` — Validation moved to `TaxRate.parse`.
 
 **Unchanged (2):** returns 0 for an empty cart; is deterministic
 ```
@@ -95,11 +96,11 @@ The entry-point graph is meaningless for a spec (nothing calls it), and this lis
 This is the one layer with a judgment call. Each comment is anchored to a diff line and scoped to that hunk - three to six lines, readable inside a diff view:
 
 ```markdown
-**Why:** Tax must be applied before rounding, otherwise each line item rounds twice
-and invoices drift by up to a cent per item - the bug in #4412.
+**Why:** Rounding the subtotal first loses precision before tax is applied.\
+That can make the invoice differ from the receipt by a cent (#4412).
 
-**Before → after:** Totals change by at most 1 cent on multi-item invoices; the stored
-rounding mode is unchanged, so historical invoices are not affected.
+**Before → after:** The calculation now rounds only the final total.\
+Historical invoices keep their original totals.
 
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 ```

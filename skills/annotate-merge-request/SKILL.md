@@ -13,6 +13,8 @@ A reviewer reading an AI-authored diff spends most of their time reconstructing 
 
 **Write every annotation in plain language.** Say what the reviewer will see change and why it matters. Use short, concrete sentences; avoid jargon or explain a necessary term the first time you use it.
 
+**Start each distinct claim on a new line.** In overview, file and inline comments, keep related claims in one paragraph with a single [line break](references/annotation-format.md#line-breaks) between them. Apply the platform's syntax when creating or updating comments and show the same layout in the preview.
+
 Keep the summary in Overview (Conversation on GitHub). Attach file and inline comments to Changes (Files changed on GitHub).
 
 | Layer | Coverage | Carries |
@@ -118,7 +120,7 @@ The *size* of the code is not the test - its *inferential distance* is. A 6-line
 - These are ceilings, not quotas. A file whose story is fully told by its file comment gets **zero** inline comments, and that is the normal case.
 - Exceeding a budget is a signal, not a license: if more than 12 spots in one MR are genuinely non-obvious, the MR is too large, or the explanation belongs in the overview where it can be told as one story. Say that to the user.
 
-Each inline annotation uses the same sections as the file comment, scoped to that hunk, and stays short - 3 to 6 lines, read inside a cramped diff view.
+Use the [inline template](references/annotation-format.md#inline-comment) to explain just that hunk. Use 3 to 6 lines of visible text, counting intentional breaks and ignoring automatic wrapping in the diff view.
 
 If it is unclear which requirement a line implements, you may name the matching file block in an inline note and explain the connection. The file comment must still cover every requirement.
 

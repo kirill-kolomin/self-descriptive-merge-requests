@@ -10,6 +10,30 @@ Rules that apply to all three:
 - **No review verdicts.** This skill explains; it does not approve, praise, or critique. "This is a clean approach" is noise.
 - **Every comment ends with its marker line** (see SKILL.md §7).
 
+## Line breaks
+
+Start each distinct decision, reason or effect on its own line. Keep a condition with the result it explains. Within one explanation, write the label once and separate claims with a single line break. Skip blank lines, bullets and repeated labels between them. Let the viewer wrap long lines.
+
+For example, one field reset involves three decisions about timing, form state and validation.
+
+```markdown
+**Why** — The reset runs in `onChange` so reloading the form keeps the saved banner template.\
+`shouldDirty: true` keeps the form marked as changed even if the user switches back to the original audience.\
+`shouldValidate: isSubmitted` shows the missing template error on change only after the first save attempt.
+```
+
+The examples use GitLab syntax. Choose the break for the target platform.
+
+| Platform | Between related claims in the comment body |
+|---|---|
+| [GitLab](platform-gitlab.md) | One backslash (`\`) immediately followed by one newline |
+| [GitHub](platform-github.md) | One plain newline |
+| [Bitbucket](platform-bitbucket.md) (unverified) | Two spaces followed by one newline |
+
+Apply this only to prose. Preserve section spacing, list structure, table rows, code, links, screenshots and the final marker.
+
+If the chat preview collapses single newlines, use Markdown hard breaks there. Check that the preview and the rendered comment show consecutive lines without extra vertical space or visible markup.
+
 ## Overview comment
 
 Keep one top-level comment in Overview (Conversation on GitHub). Update the same comment by ID as the MR changes. The summary can link into the diff but has no file or line anchor of its own.
@@ -17,8 +41,8 @@ Keep one top-level comment in Overview (Conversation on GitHub). Update the same
 ```markdown
 ## What this MR does
 
-<2-3 sentences of intent, in plain language: the problem and the chosen approach.
-Why this approach, if an obvious alternative was rejected.>
+Customers could see a different total on their invoice and receipt.\
+Checkout now uses the same rounding order for both.
 
 ## Behavior: before → after
 
@@ -27,8 +51,7 @@ Why this approach, if an obvious alternative was rejected.>
 | <observable aspect> | <what happened> | <what happens now> |
 | <observable aspect> | <what happened> | <what happens now> |
 
-<Any behavior that is NOT changing but looks like it should be - this is where
-reviewers most often misread a diff.>
+<Any behavior that looks like it should change but stays the same.>
 
 ## Entry points
 
@@ -54,6 +77,7 @@ How the changed code is reached, per area (max 3 levels deep):
 
 Section notes:
 
+- **Intent** — Explain the problem and the chosen approach in plain language. If you rejected an obvious alternative, explain why on a third line in the same paragraph.
 - **Behavior table** - use it when there are two or more observable changes; a single change is clearer as one sentence. For a brand-new component, write "new - no prior behavior" rather than inventing a before-state.
 - **Entry points** - one line per changed area, not per function. Bold the changed node. Mark unresolved chains explicitly; never guess (SKILL.md §4).
 - **Reading order** - the highest-value section for a large MR and the easiest to get wrong: it must reflect dependency, not file order.
@@ -82,11 +106,11 @@ For a temporary workaround, include the removal condition in **Why it changed** 
 ```markdown
 **Role:** <what this file does in the change - one line>
 
-**Why it changed:** <1-3 sentences of intent, specific to this file>
+**Why it changed:** <1–3 short sentences about this file, one claim per line>
 
 **Before → after:** <what differs in behavior; omit if nothing observable changed>
 
-**Reached from:** <entry-point chain for this file, max 3 levels, or "entry point unresolved (<reason>)">
+**Reached from:** <entry-point chain, max 3 levels, or "entry point unresolved" with the reason in parentheses>
 
 <!-- sdmr:v1 kind=file slug=pricing-service anchor=src/pricing/service.ts ffp=cf13b644b329 -->
 ```
@@ -132,11 +156,11 @@ The file comment always exists; how much it says depends on what changed.
 ```markdown
 **Role:** Owns invoice total calculation.
 
-**Why it changed:** Tax was applied after rounding, so multi-item invoices drifted by up
-to a cent per item (#4412). The order of the two operations is now fixed.
+**Why it changed:** Rounding before tax could make the invoice and receipt differ by a cent (#4412).\
+Checkout now applies tax before rounding the total.
 
-**Before → after:** Totals on multi-item invoices change by at most 1 cent. The stored
-rounding mode is untouched, so historical invoices are unaffected.
+**Before → after:** Totals on new multi-item invoices can change by up to one cent.\
+Existing invoices keep their original rounding mode and totals.
 
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 
@@ -154,9 +178,7 @@ Import paths only - follows the rename of `PricingService`; no behavior change.
 **Deleted file** - often the most useful annotation in the MR:
 
 ```markdown
-Deleted. Its only caller was `SyncRunner`, which now uses `PricingService.quote` directly
-(see [the new call in SyncRunner](<diff-line-url>)). No other references remained -
-verified with `rg 'LegacyQuote'`.
+Removed `LegacyQuote` because its only caller, [`SyncRunner`](<diff-line-url>), now uses `PricingService.quote` directly.
 
 <!-- sdmr:v1 kind=file slug=legacy-quote anchor=src/pricing/legacy-quote.ts ffp=9f2c4411ab08 -->
 ```
@@ -164,11 +186,9 @@ verified with `rg 'LegacyQuote'`.
 **New file** - say what it is for and who uses it, never "new file added":
 
 ```markdown
-**Role:** Tenant-aware cache key builder, extracted so pricing and billing derive keys
-the same way.
+**Role:** Builds tenant-specific cache keys the same way for pricing and billing.
 
-**Reached from:** [`PricingService.quote`](<diff-line-url>) and
-[`BillingJob.run`](<diff-line-url>), both updated in this MR.
+**Reached from:** [`PricingService.quote`](<diff-line-url>) and [`BillingJob.run`](<diff-line-url>).
 
 <!-- sdmr:v1 kind=file slug=cache-key anchor=src/cache/key.ts ffp=4c8ab3a4b2c1 -->
 ```
@@ -186,13 +206,10 @@ So a spec file's comment is a list of its test cases instead:
 
 **Changed cases**
 
-- **applies tax after rounding** - `adapted` (expectation): expected total changed
-  12.00 → 12.01, because tax is now applied before rounding. The old number encoded
-  the bug from #4412.
-- **keeps per-tenant rounding independent** - `added`: covers the new tenant argument;
-  two tenants with the same cart must not share a rounded total.
-- **rejects a negative tax rate** - `removed`: the validation moved into
-  `TaxRate.parse`, which has [its own test case](<diff-line-url>).
+- **applies tax before rounding** — `adapted` (expectation) — The expected total changed from 12.00 to 12.01.\
+  The old value reflected the rounding bug in #4412.
+- **keeps per-tenant rounding independent** — `added` — Two tenants with the same cart must not share a rounded total.
+- **rejects a negative tax rate** — `removed` — Validation moved to `TaxRate.parse`, which has [its own test case](<diff-line-url>).
 
 **Unchanged (2):** returns 0 for an empty cart; is deterministic
 
@@ -222,16 +239,16 @@ No file comment at all for lockfiles, `dist/`, `build/`, `vendor/`, `node_module
 Anchored to a specific new-side line inside a hunk. Only for spots that pass the significance test - most files get none, because their file comment already told the story. Shorter than the overview - it is read inside a cramped diff view.
 
 ```markdown
-**Why:** <1-2 sentences. The question the reviewer would have asked.>
+**Why:** <answer the reviewer's question, one reason per line>
 
-**Before → after:** <one line, or omit if this hunk changes no behavior>
+**Before → after:** <one line per effect, or omit if this hunk changes no behavior>
 
 **Reached from:** <entry point chain, or omit if the same as the overview's>
 
 <!-- sdmr:v1 kind=inline slug=rounding-order anchor=src/pricing/service.ts@84 fp=a1b2c3d4 -->
 ```
 
-Three to six lines total. If an inline comment needs more than that, it is really about the file (move it into the file comment) or about the MR as a whole (move it into the overview and link to the line from there).
+Use three to six lines of visible text. Count each [intentional line break](#line-breaks) even within a field. Ignore automatic wrapping. If the explanation runs long, move broader points to the file comment or overview.
 
 When the connection to a requirement is unclear, you can use its title or ID in the inline explanation. For example, on the line that reads the original order's discount, write “**Why (#4510)** — Use the discount recorded at checkout because the promotion may have expired by the time the customer returns the item.” Skip notes that would only repeat the file block.
 
@@ -243,11 +260,11 @@ When the connection to a requirement is unclear, you can use its title or ID in 
 ```
 
 ```markdown
-**Why:** Tax must be applied before rounding, otherwise each line item rounds twice and
-invoices drift by up to a cent per item - the bug in #4412.
+**Why:** Rounding the subtotal first loses precision before tax is applied.\
+That can make the invoice differ from the receipt by a cent (#4412).
 
-**Before → after:** Totals change by at most 1 cent on multi-item invoices; the stored
-rounding mode is unchanged, so historical invoices are not affected.
+**Before → after:** The calculation now rounds only the final total.\
+Historical invoices keep their original totals.
 
 **Reached from:** `POST /api/orders` → `OrderController.create` → `PricingService.quote`
 
@@ -267,8 +284,7 @@ No comment. The name states the unit and the purpose; 300ms is an unremarkable v
 Use link text that names the code or explains the connection:
 
 ```markdown
-**Why:** The key now includes the tenant ID so [the resolver's tenant-specific settings](<diff-line-url>)
-don't share a cache entry.
+**Why:** The key now includes the tenant ID so [the resolver's tenant-specific settings](<diff-line-url>) don't share a cache entry.
 ```
 
 Replace `<diff-line-url>` with a verified link to the target line in the MR/PR's Changes view before posting. Never substitute a source-file or comment URL. Marker slugs identify annotations for sync; they are not link targets.
